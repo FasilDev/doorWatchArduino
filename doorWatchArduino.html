@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Door Watch • Surveillance Porte Connectée</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f8fb; --card:#ffffff; --border:#e3e8ef; --text:#0f172a; --muted:#64748b;
+    --soft:#eef2f7; --primary:#2563eb; --primary-soft:#e5edff; --danger:#ef4444;
+    --success:#16a34a; --success-soft:#dcfce7; --warn:#f59e0b; --warn-soft:#fff4dc;
+    --grid:#e5e7eb; --shadow:0 1px 2px rgba(15,23,42,.04);
+  }
+  [data-theme="dark"]{
+    --bg:#090d14; --card:#111827; --border:#1f2937; --text:#f8fafc; --muted:#94a3b8;
+    --soft:#1e293b; --primary:#2563eb; --primary-soft:#172554; --danger:#ef4444;
+    --success:#22c55e; --success-soft:#052e16; --warn:#f59e0b; --warn-soft:#2a1d05;
+    --grid:#1f2937; --shadow:none;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;transition:background .2s,color .2s;min-height:100vh}
+  .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  button{font-family:inherit;cursor:pointer}
+
+  header{border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:10}
+  .hwrap{max-width:1400px;margin:0 auto;padding:12px 32px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:40px;height:40px;border-radius:10px;background:var(--primary-soft);display:grid;place-items:center;color:var(--primary)}
+  .brand h1{font-size:18px;font-weight:700;letter-spacing:-.01em}
+  .brand p{font-size:12px;color:var(--muted)}
+  .hright{display:flex;align-items:center;gap:12px}
+  .pill{display:flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:12px;font-family:"JetBrains Mono",monospace;border:1px solid}
+  .pill .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+  .pill.off{color:var(--warn);background:var(--warn-soft);border-color:var(--warn)}
+  .pill.on{color:var(--success);background:var(--success-soft);border-color:var(--success)}
+  .pill.on .dot{animation:pulse 1.4s infinite}
+  @keyframes pulse{50%{opacity:.3}}
+  .lang{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .lang button{border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:700;padding:7px 10px;font-family:"JetBrains Mono",monospace}
+  .lang button.active{background:var(--primary);color:#fff}
+  .iconbtn{width:36px;height:36px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);display:grid;place-items:center}
+
+  main{max-width:1400px;margin:0 auto;padding:24px 32px 48px;display:flex;flex-direction:column;gap:24px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow)}
+  .row1{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:24px}
+  .row2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px}
+  .label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:600;font-family:"JetBrains Mono",monospace}
+
+  .door{padding:32px;display:flex;flex-direction:column;justify-content:space-between;gap:40px;min-height:320px}
+  .door-head{display:flex;gap:16px;align-items:flex-start;margin-top:8px}
+  .door-icon{width:64px;height:64px;border-radius:14px;background:var(--soft);display:grid;place-items:center;color:var(--muted);flex-shrink:0;transition:.2s}
+  .door.open .door-icon{background:rgba(239,68,68,.14);color:var(--danger)}
+  .badge{display:inline-block;padding:5px 12px;border-radius:7px;background:var(--soft);font-family:"JetBrains Mono",monospace;font-weight:700;font-size:14px;letter-spacing:.03em}
+  .door.open .badge{background:var(--danger);color:#fff;animation:pulse 1.2s infinite}
+  .door-desc{color:var(--muted);font-size:14px;margin-top:10px}
+  .door-at{color:var(--muted);font-size:14px;margin-top:6px;font-family:"JetBrains Mono",monospace}
+  .dist-top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px}
+  .dist-val{font-size:24px;font-weight:700;font-family:"JetBrains Mono",monospace}
+  .dist-val small{font-size:13px;color:var(--muted);font-weight:500;margin-left:4px}
+  .bar{height:10px;border-radius:999px;background:var(--soft);position:relative;overflow:hidden}
+  .bar-fill{height:100%;background:var(--primary);border-radius:999px;transition:width .3s}
+  .door.open .bar-fill{background:var(--danger)}
+  .bar-th{position:absolute;top:0;bottom:0;width:2px;background:var(--danger)}
+  .bar-lbl{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:8px;font-family:"JetBrains Mono",monospace}
+  .bar-lbl .th{color:var(--danger)}
+
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .stat{padding:20px;display:flex;flex-direction:column;justify-content:space-between;min-height:152px}
+  .stat-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .stat-top svg{color:var(--primary);flex-shrink:0;margin-top:2px}
+  .stat-val{font-size:28px;font-weight:700;font-family:"JetBrains Mono",monospace}
+
+  .chart-card{padding:16px}
+  .ctitle{font-size:18px;font-weight:700;letter-spacing:-.01em}
+  .csub{font-size:14px;color:var(--muted);margin-top:6px}
+  #chart{width:100%;height:270px;margin-top:16px;display:block}
+  #chart text{fill:var(--muted);font-size:11px;font-family:"JetBrains Mono",monospace}
+  .chart-bar{fill:var(--primary);transition:opacity .15s}
+  .chart-bar:hover{opacity:.8}
+  .tip{position:fixed;pointer-events:none;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;font-family:"JetBrains Mono",monospace;display:none;z-index:50;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+
+  .ard{padding:16px;display:flex;flex-direction:column}
+  .ard-title{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700}
+  .ard-title svg{color:var(--primary)}
+  .ard-sig{display:flex;justify-content:space-between;align-items:center;margin-top:24px}
+  .ard-sig .label{display:flex;align-items:center;gap:6px}
+  .ard-time{font-size:18px;font-weight:700;font-family:"JetBrains Mono",monospace}
+  .ard-help{color:var(--muted);font-size:14px;line-height:1.45;margin-top:16px}
+  .ard-port{white-space:pre-line;word-break:break-all;margin-top:12px;font-size:12px;color:var(--muted);font-family:"JetBrains Mono",monospace}
+  .ard-err{margin-top:12px;font-size:13px;color:var(--danger)}
+  .mon{margin:14px 0;display:none}
+  .mon pre{margin-top:8px;height:140px;overflow:auto;background:var(--soft);border-radius:8px;padding:8px 10px;font:11px/1.5 "JetBrains Mono",monospace;color:var(--muted);white-space:pre-wrap;word-break:break-all}
+  .btn{margin-top:auto;padding:9px;border-radius:8px;border:0;background:var(--primary);color:#fff;font-weight:600;font-size:14px}
+  .btn.outline{background:transparent;border:1px solid var(--border);color:var(--text)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+
+  .hist{padding:16px}
+  .hist-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .hist-ctrl{display:flex;gap:8px}
+  select,.sbtn{height:30px;border-radius:7px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:13px;font-family:inherit;padding:0 10px;font-weight:500}
+  select{min-width:176px}
+  .sbtn{display:flex;align-items:center;gap:6px;font-weight:600}
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{text-align:left;font-weight:600;padding:12px 8px;border-bottom:1px solid var(--border)}
+  td{padding:10px 8px;border-bottom:1px solid var(--border);font-family:"JetBrains Mono",monospace}
+  th:last-child,td:last-child{text-align:right}
+  td.open-t{font-weight:700}
+  td.close-t{color:var(--muted)}
+  tr.live td{background:rgba(239,68,68,.07)}
+  tr.live .close-t{color:var(--danger)}
+  .empty{text-align:center;color:var(--muted);padding:32px;font-family:inherit}
+
+  #toasts{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:8px;z-index:100}
+  .toast{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 16px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.18);min-width:260px;animation:in .2s ease-out}
+  .toast b{display:block;margin-bottom:2px}
+  .toast span{color:var(--muted);font-size:13px}
+  @keyframes in{from{opacity:0;transform:translateY(8px)}}
+
+  @media (max-width:1000px){.row1,.row2{grid-template-columns:1fr}}
+  @media (max-width:640px){.hwrap,main{padding-left:16px;padding-right:16px}.brand p,.pill span.txt{display:none}.door{padding:20px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <div class="brand">
+      <div class="logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg>
+      </div>
+      <div><h1>Door Watch</h1><p data-i18n="subtitle"></p></div>
+    </div>
+    <div class="hright">
+      <div id="pill" class="pill off"><span class="dot"></span><span class="txt" id="pillTxt"></span></div>
+      <div class="lang"><button data-lang="fr">FR</button><button data-lang="en">EN</button></div>
+      <button class="iconbtn" id="themeBtn" aria-label="Toggle theme"></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="row1">
+    <div class="card door" id="doorCard">
+      <div>
+        <div class="label" data-i18n="doorState"></div>
+        <div class="door-head">
+          <div class="door-icon" id="doorIcon"></div>
+          <div>
+            <span class="badge" id="doorBadge"></span>
+            <p class="door-desc" id="doorDesc"></p>
+            <p class="door-at" id="doorAt"></p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="dist-top">
+          <span class="label" data-i18n="distance"></span>
+          <span class="dist-val" id="distVal">—<small>cm</small></span>
+        </div>
+        <div class="bar"><div class="bar-fill" id="barFill" style="width:0"></div><div class="bar-th" id="barTh"></div></div>
+        <div class="bar-lbl"><span>0 cm</span><span class="th" id="thLbl"></span><span>200 cm</span></div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="card stat"><div class="stat-top"><span class="label" data-i18n="todayOpens"></span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+        <div class="stat-val" id="sToday">0</div></div>
+      <div class="card stat"><div class="stat-top"><span class="label" data-i18n="peakHour"></span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></div>
+        <div class="stat-val" id="sPeak">—</div></div>
+      <div class="card stat"><div class="stat-top"><span class="label" data-i18n="lastEvent"></span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+        <div class="stat-val" id="sLast">—</div></div>
+      <div class="card stat"><div class="stat-top"><span class="label" data-i18n="avgDur"></span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg></div>
+        <div class="stat-val" id="sAvg">—</div></div>
+    </div>
+  </section>
+
+  <section class="row2">
+    <div class="card chart-card">
+      <div class="ctitle" data-i18n="chartTitle"></div>
+      <p class="csub" data-i18n="chartSub"></p>
+      <svg id="chart"></svg>
+    </div>
+    <div class="card ard">
+      <div class="ard-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg>
+        Arduino
+      </div>
+      <div class="ard-sig">
+        <span class="label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg><span data-i18n="lastSignal"></span></span>
+        <span class="ard-time" id="ardTime">—</span>
+      </div>
+      <p class="ard-help" id="ardHelp"></p>
+      <p class="ard-port" id="ardPort"></p>
+      <p class="ard-err" id="ardErr"></p>
+      <div class="mon" id="monWrap"><div class="label" data-i18n="monitor"></div><pre id="serialLog"></pre></div>
+      <button class="btn" id="connBtn"></button>
+    </div>
+  </section>
+
+  <section class="card hist">
+    <div class="hist-head">
+      <div class="ctitle" data-i18n="history"></div>
+      <div class="hist-ctrl">
+        <select id="dateSel"></select>
+        <button class="sbtn" id="csvBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          <span data-i18n="exportCsv"></span>
+        </button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th data-i18n="cDate"></th><th data-i18n="cOpen"></th><th data-i18n="cClose"></th><th data-i18n="cDur"></th><th data-i18n="cDist"></th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<div class="tip" id="tip"></div>
+<div id="toasts"></div>
+
+<script>
+/* ===================== CONFIG ===================== */
+const THRESHOLD = 30;      // cm : en dessous => porte ouverte
+const MAX_DIST = 200;      // cm : échelle de la jauge
+const BAUD = 9600;
+const OFFLINE_AFTER = 5000; // ms sans signal => hors ligne
+const NO_ECHO = 999;        // valeur envoyée par l'Arduino quand rien n'est détecté
+const CLOSE_DELAY = 2000;   // ms d'absence avant fermeture (comme sur l'Arduino)
+
+/* ===================== I18N ===================== */
+const I18N = {
+  fr:{subtitle:"Surveillance Porte Connectée",online:"Arduino En ligne",offline:"Arduino Hors ligne",
+    doorState:"État de la Porte",closed:"PORTE FERMÉE",opened:"PORTE OUVERTE",closing:"FERMETURE…",rawLbl:"Reçu : ",monitor:"Moniteur série",waiting:"En attente de données…",busy:"Impossible d'ouvrir le port. Fermez le Moniteur série de l'IDE Arduino (ou toute autre appli qui utilise le port), débranchez/rebranchez l'Arduino et réessayez",noDist:"Aucune distance reçue. L'Arduino doit envoyer des lignes du type « Distance : 154 cm » (vérifiez que les lignes Serial.print de la distance ne sont pas en commentaire // dans votre programme).",
+    descClosed:"Aucune présence détectée — la porte est fermée.",descOpen:"Présence détectée — la porte est ouverte !",
+    openedAt:"Ouverte à : ",never:"jamais",distance:"Distance Capteur",threshold:"Seuil d'ouverture",
+    todayOpens:"Ouvertures Aujourd'hui",peakHour:"Heure la plus active",lastEvent:"Dernier événement",avgDur:"Durée moy. ouverture",
+    chartTitle:"Activité par Heure",chartSub:"Ouvertures de la porte, heure par heure (aujourd'hui)",openings:"ouverture(s)",
+    lastSignal:"Dernier signal",help:"Branchez l'Arduino en USB puis cliquez : le navigateur vous demande d'autoriser l'accès au port série (9600 bauds).",
+    helpOn:"Connecté. Les mesures de distance arrivent en temps réel depuis le port série.",
+    noSerial:"Votre navigateur ne gère pas le port série (Web Serial). Utilisez Chrome ou Edge sur ordinateur, avec la page ouverte directement (pas dans un aperçu intégré).",
+    connect:"Connecter l'Arduino",disconnect:"Déconnecter",connecting:"Connexion…",port:"Port",
+    history:"Historique des Ouvertures",allDates:"Toutes les dates",exportCsv:"Exporter CSV",
+    cDate:"Date",cOpen:"Heure d'ouverture",cClose:"Heure de fermeture",cDur:"Durée",cDist:"Distance déclenchement",
+    inProgress:"en cours…",empty:"Aucune ouverture enregistrée.",
+    tOpenT:"Porte ouverte",tOpenD:"Distance : ",tCloseT:"Porte fermée",tCloseD:"Restée ouverte ",
+    tConnT:"Arduino connecté",tConnD:"Lecture du port série à 9600 bauds",tDiscT:"Arduino déconnecté",tErr:"Erreur de connexion"},
+  en:{subtitle:"Connected Door Monitoring",online:"Arduino Online",offline:"Arduino Offline",
+    doorState:"Door Status",closed:"DOOR CLOSED",opened:"DOOR OPEN",closing:"CLOSING…",rawLbl:"Received: ",monitor:"Serial monitor",waiting:"Waiting for data…",busy:"Could not open the port. Close the Arduino IDE Serial Monitor (or any other app using the port), unplug/replug the Arduino and try again",noDist:"No distance received. The Arduino must send lines like “Distance : 154 cm” (check that the distance Serial.print lines are not commented out with // in your sketch).",
+    descClosed:"No presence detected — the door is closed.",descOpen:"Presence detected — the door is open!",
+    openedAt:"Opened at: ",never:"never",distance:"Sensor Distance",threshold:"Opening threshold",
+    todayOpens:"Openings Today",peakHour:"Busiest hour",lastEvent:"Last event",avgDur:"Avg. open duration",
+    chartTitle:"Hourly Activity",chartSub:"Door openings, hour by hour (today)",openings:"opening(s)",
+    lastSignal:"Last signal",help:"Plug the Arduino in via USB then click: the browser will ask you to allow access to the serial port (9600 baud).",
+    helpOn:"Connected. Distance readings arrive in real time from the serial port.",
+    noSerial:"Your browser doesn't support the serial port (Web Serial). Use Chrome or Edge on desktop, with the page opened directly (not inside an embedded preview).",
+    connect:"Connect Arduino",disconnect:"Disconnect",connecting:"Connecting…",port:"Port",
+    history:"Opening History",allDates:"All dates",exportCsv:"Export CSV",
+    cDate:"Date",cOpen:"Open time",cClose:"Close time",cDur:"Duration",cDist:"Trigger distance",
+    inProgress:"in progress…",empty:"No openings recorded yet.",
+    tOpenT:"Door opened",tOpenD:"Distance: ",tCloseT:"Door closed",tCloseD:"Stayed open ",
+    tConnT:"Arduino connected",tConnD:"Reading serial port at 9600 baud",tDiscT:"Arduino disconnected",tErr:"Connection error"}
+};
+
+/* ===================== STORAGE ===================== */
+const store = {
+  get(k,d){try{const v=localStorage.getItem("doorwatch_"+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem("doorwatch_"+k,JSON.stringify(v))}catch(e){}}
+};
+
+/* ===================== STATE ===================== */
+const S = {
+  lang: store.get("lang","fr"),
+  theme: store.get("theme","dark"),
+  events: store.get("events",[]),       // {open:ts, close:ts|null, dist:cm}
+  lastSignal: store.get("lastSignal",null),
+  distance: store.get("lastDistance",null),
+  current: null,                        // événement en cours
+  connected:false, connecting:false, log:[], gotDistance:false, connectedAt:0, port:null, reader:null, filter:"all", err:""
+};
+// un événement resté "en cours" lors d'une fermeture de page est clôturé au dernier signal
+S.events.forEach(e=>{ if(!e.close) e.close = Math.max(e.open, S.lastSignal||e.open); });
+
+const t = k => I18N[S.lang][k];
+const $ = id => document.getElementById(id);
+const locale = () => S.lang==="fr" ? "fr-FR" : "en-GB";
+const pad = n => String(n).padStart(2,"0");
+const fmtTime = ts => { const d=new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+const fmtDate = ts => new Date(ts).toLocaleDateString(locale(),{day:"numeric",month:"short",year:"numeric"});
+const dayKey = ts => { const d=new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+function fmtDur(ms){
+  const s = ms/1000;
+  if (s < 60) return s.toFixed(1)+"s";
+  const m=Math.floor(s/60), r=Math.round(s%60);
+  if (m < 60) return `${m}m ${r}s`;
+  return `${Math.floor(m/60)}h ${m%60}m`;
+}
+function save(){ store.set("events",S.events); store.set("lastSignal",S.lastSignal); store.set("lastDistance",S.distance); }
+
+/* ===================== TOASTS ===================== */
+function toast(title, desc){
+  const el=document.createElement("div"); el.className="toast";
+  el.innerHTML=`<b></b><span></span>`; el.querySelector("b").textContent=title; el.querySelector("span").textContent=desc||"";
+  $("toasts").appendChild(el); setTimeout(()=>el.remove(),3500);
+}
+
+/* ===================== CORE LOGIC ===================== */
+// Même logique que le programme Arduino :
+// - ouverture si 0 < distance < 30 cm
+// - 999 = aucun écho (rien devant le capteur)
+// - fermeture après 2 s sans présence (état "FERMETURE...")
+function onDistance(cm){
+  const now = Date.now();
+  S.lastSignal = now;
+  const noEcho = cm >= NO_ECHO || cm < 0;
+  S.distance = noEcho ? null : cm;
+  const presence = !noEcho && cm > 0 && cm < THRESHOLD;
+  if (presence){
+    S.absenceSince = null;
+    if (!S.current){
+      S.current = {open:now, close:null, dist:Math.round(cm)};
+      S.events.push(S.current);
+      toast(t("tOpenT"), t("tOpenD")+Math.round(cm)+" cm");
+    }
+  } else if (S.current && !S.absenceSince){
+    S.absenceSince = now;
+  }
+  checkClose(); save(); render();
+}
+function checkClose(){
+  if (S.current && S.absenceSince && Date.now() - S.absenceSince >= CLOSE_DELAY){
+    const now = Date.now();
+    S.current.close = now;
+    toast(t("tCloseT"), t("tCloseD")+fmtDur(now - S.current.open));
+    S.current = null; S.absenceSince = null; save();
+  }
+}
+
+/* ===================== WEB SERIAL ===================== */
+function logLine(line){
+  S.log.push(fmtTime(Date.now())+"  "+line);
+  if (S.log.length>40) S.log.shift();
+  const el=$("serialLog"); if (el){ el.textContent=S.log.join("\n"); el.scrollTop=el.scrollHeight; }
+}
+// Extrait une distance d'une ligne série. Accepte :
+// "Distance : 154 cm", "Dist: 154 cm", "154 cm", "154", "distance=154"...
+// Ignore les messages de démarrage (adresse I2C, etc.).
+function parseLine(line){
+  if (/i2c|0x[0-9a-f]+|adresse|aucun|module|pret/i.test(line)) return null;
+  let m = line.match(/(-?\d+(?:[.,]\d+)?)\s*cm/i)
+       || line.match(/dist\w*\s*[:=]?\s*(-?\d+(?:[.,]\d+)?)/i)
+       || line.match(/^\s*(-?\d+(?:[.,]\d+)?)\s*$/);
+  return m ? parseFloat(m[1].replace(",", ".")) : null;
+}
+async function connect(){
+  if (!("serial" in navigator)){ S.err=t("noSerial"); render(); return; }
+  S.err=""; S.connecting=true; render();
+  let port;
+  try{
+    port = await navigator.serial.requestPort();
+  }catch(e){ S.connecting=false; render(); return; } // fenêtre annulée
+  try{
+    await port.open({baudRate:BAUD});
+  }catch(e){
+    S.connecting=false; S.err=t("busy")+" ("+e.message+")"; render(); return;
+  }
+  S.port=port; S.connected=true; S.connecting=false; S.connectedAt=Date.now(); S.gotDistance=false; S.log=[];
+  logLine("— "+t("tConnT")+" ("+BAUD+" bauds) —");
+  toast(t("tConnT"), t("tConnD")); render();
+  readLoop(port);
+}
+async function readLoop(port){
+  const decoder = new TextDecoder();
+  let buf="";
+  while (port.readable && S.connected){
+    const reader = port.readable.getReader(); S.reader=reader;
+    try{
+      while(true){
+        const {value,done} = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value,{stream:true});
+        const lines = buf.split(/\r\n|\n|\r/); buf = lines.pop();
+        for (const raw of lines){
+          const line = raw.trim(); if (!line) continue;
+          logLine(line);
+          const v = parseLine(line);
+          if (v!==null){ S.gotDistance=true; onDistance(v); }
+          else { S.lastSignal=Date.now(); }
+        }
+      }
+    }catch(e){
+      logLine("⚠ "+e.message); // erreur de lecture passagère : on continue
+    }finally{
+      try{ reader.releaseLock(); }catch(e){}
+    }
+    if (!S.connected) break;
+  }
+  if (S.connected){ // câble débranché
+    S.connected=false; try{ await port.close(); }catch(e){}
+    S.port=null; toast(t("tDiscT")); render();
+  }
+}
+async function disconnect(){
+  S.connected=false;
+  try{ await S.reader?.cancel(); }catch(e){}
+  try{ await S.port?.close(); }catch(e){}
+  S.port=null; S.reader=null;
+  toast(t("tDiscT")); render();
+}
+if ("serial" in navigator){
+  navigator.serial.addEventListener("disconnect", e=>{ if (e.target===S.port){ S.connected=false; S.port=null; render(); } });
+}
+
+/* ===================== RENDER ===================== */
+const ICON_CLOSED = `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V6a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14"/><path d="M2 20h20"/><path d="M14 12v.01"/></svg>`;
+const ICON_OPEN = `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg>`;
+const SUN = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+const MOON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
+
+function render(){
+  document.documentElement.lang = S.lang;
+  document.documentElement.dataset.theme = S.theme;
+  document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.dataset.i18n));
+  document.querySelectorAll(".lang button").forEach(b=>b.classList.toggle("active", b.dataset.lang===S.lang));
+  $("themeBtn").innerHTML = S.theme==="dark" ? SUN : MOON;
+
+  // statut en ligne
+  const online = S.connected && S.lastSignal && (Date.now()-S.lastSignal < OFFLINE_AFTER);
+  $("pill").className = "pill "+(online?"on":"off");
+  $("pillTxt").textContent = online ? t("online") : t("offline");
+  $("pill").title = t("lastSignal")+": "+(S.lastSignal?fmtTime(S.lastSignal):"—");
+
+  // porte
+  const open = !!S.current;
+  $("doorCard").classList.toggle("open", open);
+  $("doorIcon").innerHTML = open ? ICON_OPEN : ICON_CLOSED;
+  $("doorBadge").textContent = open ? (S.absenceSince ? t("closing") : t("opened")) : t("closed");
+  $("doorDesc").textContent = open ? t("descOpen") : t("descClosed");
+  const lastOpen = S.events.length ? S.events[S.events.length-1].open : null;
+  $("doorAt").textContent = t("openedAt") + (lastOpen ? fmtTime(lastOpen) : t("never"));
+
+  // jauge
+  const d = S.distance;
+  $("distVal").innerHTML = (d==null ? "—" : Math.round(d)) + "<small>cm</small>";
+  $("barFill").style.width = d==null ? "0" : Math.min(100, d/MAX_DIST*100)+"%";
+  $("barTh").style.left = (THRESHOLD/MAX_DIST*100)+"%";
+  $("thLbl").textContent = `${t("threshold")} · ${THRESHOLD} cm`;
+
+  // stats du jour
+  const today = dayKey(Date.now());
+  const todays = S.events.filter(e=>dayKey(e.open)===today);
+  $("sToday").textContent = todays.length;
+  const hours = Array(24).fill(0); todays.forEach(e=>hours[new Date(e.open).getHours()]++);
+  const max = Math.max(...hours);
+  $("sPeak").textContent = max ? pad(hours.indexOf(max))+"h" : "—";
+  $("sLast").textContent = todays.length ? fmtTime(todays[todays.length-1].open).slice(0,5) : "—";
+  const done = todays.filter(e=>e.close);
+  $("sAvg").textContent = done.length ? fmtDur(done.reduce((a,e)=>a+(e.close-e.open),0)/done.length) : "—";
+  drawChart(hours);
+
+  // carte Arduino
+  $("ardTime").textContent = S.lastSignal ? fmtTime(S.lastSignal) : "—";
+  $("ardHelp").textContent = S.connected ? t("helpOn") : t("help");
+  let portInfo="";
+  if (S.port){ const i=S.port.getInfo(); if (i.usbVendorId) portInfo=`${t("port")} USB · VID 0x${i.usbVendorId.toString(16).padStart(4,"0")} · PID 0x${(i.usbProductId||0).toString(16).padStart(4,"0")} · ${BAUD} bauds`; }
+  $("ardPort").textContent = portInfo;
+  $("monWrap").style.display = S.connected ? "block" : "none";
+  if (S.connected && !S.log.length) $("serialLog").textContent = t("waiting");
+  const warn = S.connected && !S.gotDistance && Date.now()-S.connectedAt > 5000 ? t("noDist") : "";
+  $("ardErr").textContent = S.err || warn;
+  const btn=$("connBtn");
+  btn.disabled = S.connecting;
+  btn.textContent = S.connecting ? t("connecting") : S.connected ? t("disconnect") : t("connect");
+  btn.className = "btn"+(S.connected?" outline":"");
+
+  renderHistory();
+}
+
+function drawChart(hours){
+  const svg=$("chart"), W=svg.clientWidth||600, H=270;
+  const L=36, R=8, T=10, B=28, cw=W-L-R, ch=H-T-B;
+  const maxV=Math.max(4, ...hours), step=Math.ceil(maxV/4), top=step*4;
+  let s=`<svg></svg>`; s="";
+  for(let i=0;i<=4;i++){
+    const y=T+ch-(i*step/top)*ch;
+    s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--grid)" stroke-dasharray="3 3"/>`;
+    s+=`<text x="${L-14}" y="${y+4}" text-anchor="end">${i*step}</text>`;
+  }
+  const bw=cw/24;
+  hours.forEach((v,h)=>{
+    const bh=(v/top)*ch, x=L+h*bw+bw*.15, y=T+ch-bh;
+    if (v) s+=`<rect class="chart-bar" data-h="${h}" data-v="${v}" x="${x}" y="${y}" width="${bw*.7}" height="${bh}" rx="3"/>`;
+    s+=`<rect data-h="${h}" data-v="${v}" x="${L+h*bw}" y="${T}" width="${bw}" height="${ch}" fill="transparent"/>`;
+    if (h%3===0) s+=`<text x="${L+h*bw+bw/2}" y="${H-8}" text-anchor="middle">${pad(h)}</text>`;
+  });
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  svg.innerHTML=s;
+}
+$("chart").addEventListener("mousemove",e=>{
+  const r=e.target.closest("rect"), tip=$("tip");
+  if(!r){tip.style.display="none";return}
+  tip.textContent=`${pad(r.dataset.h)}:00 — ${r.dataset.v} ${t("openings")}`;
+  tip.style.display="block"; tip.style.left=(e.clientX+12)+"px"; tip.style.top=(e.clientY-30)+"px";
+});
+$("chart").addEventListener("mouseleave",()=>$("tip").style.display="none");
+
+function filtered(){
+  return S.events.filter(e=>S.filter==="all"||dayKey(e.open)===S.filter).slice().reverse();
+}
+function renderHistory(){
+  // menu des dates
+  const days=[...new Set(S.events.map(e=>dayKey(e.open)))].sort().reverse();
+  if (S.filter!=="all" && !days.includes(S.filter)) S.filter="all";
+  const sel=$("dateSel");
+  sel.innerHTML=`<option value="all">${t("allDates")}</option>`+days.map(k=>`<option value="${k}">${fmtDate(new Date(k+"T12:00:00").getTime())}</option>`).join("");
+  sel.value=S.filter;
+
+  const rows=filtered();
+  $("tbody").innerHTML = rows.length ? rows.map(e=>`
+    <tr class="${e.close?"":"live"}">
+      <td>${fmtDate(e.open)}</td>
+      <td class="open-t">${fmtTime(e.open)}</td>
+      <td class="close-t">${e.close?fmtTime(e.close):t("inProgress")}</td>
+      <td>${e.close?fmtDur(e.close-e.open):"—"}</td>
+      <td>${e.dist} cm</td>
+    </tr>`).join("") : `<tr><td colspan="5" class="empty">${t("empty")}</td></tr>`;
+}
+
+function exportCsv(){
+  const head=[t("cDate"),t("cOpen"),t("cClose"),t("cDur"),t("cDist")+" (cm)"];
+  const lines=[head, ...filtered().map(e=>[dayKey(e.open),fmtTime(e.open),e.close?fmtTime(e.close):"",e.close?((e.close-e.open)/1000).toFixed(1)+"s":"",e.dist])];
+  const csv="﻿"+lines.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(";")).join("\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  a.download=`door-watch-${S.filter==="all"?"historique":S.filter}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ===================== EVENTS ===================== */
+document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;store.set("lang",S.lang);render()});
+$("themeBtn").onclick=()=>{S.theme=S.theme==="dark"?"light":"dark";store.set("theme",S.theme);render()};
+$("connBtn").onclick=()=>S.connected?disconnect():connect();
+$("dateSel").onchange=e=>{S.filter=e.target.value;renderHistory()};
+$("csvBtn").onclick=exportCsv;
+window.addEventListener("resize",()=>render());
+setInterval(()=>{ checkClose(); render(); }, 500); // rafraîchit le statut en ligne / hors ligne
+
+render();
+</script>
+</body>
+</html>
